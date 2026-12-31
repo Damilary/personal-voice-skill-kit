@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "personal-voice-skill-kit"
+version = "0.1.0"
+description = "Generic open-source framework, blank templates, and zero-dependency anti-AI linter for building personal voice agent skills."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+authors = [
+  { name = "Abdulrahman Damilare Jimoh" },
+]
+keywords = ["agent-skills", "voice", "writing", "linter", "anti-ai", "cli"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+]
+dependencies = []
+
+[project.scripts]
+voice-kit = "voice_skill_kit.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Damilary/personal-voice-skill-kit"
+Repository = "https://github.com/Damilary/personal-voice-skill-kit"
+Issues = "https://github.com/Damilary/personal-voice-skill-kit/issues"
+Organization = "https://github.com/veloce-creative"
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,3 @@
+Plan first, do not edit yet.
+Identify the root cause before proposing a patch.
+Keep the fix scoped to the failing module.

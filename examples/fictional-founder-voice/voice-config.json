@@ -1,0 +1,48 @@
+{
+  "profileName": "fictional-founder-voice",
+  "timezone": "UTC-5",
+  "banEmDash": true,
+  "banEnDash": true,
+  "maxExclamationRatePerDraft": 1,
+  "casualChannels": ["chat", "dm", "sms", "text"],
+  "defaultChannel": "chat",
+  "defaultMode": "casual",
+  "modes": {
+    "casual": {
+      "description": "Brief, natural messages to peers and friends.",
+      "maxLines": 4,
+      "maxWords": 50,
+      "maxEmojis": 2,
+      "maxQuestions": 2,
+      "banAiFiller": false
+    },
+    "boundary": {
+      "description": "Plain, calm limits stated once.",
+      "maxLines": 3,
+      "maxWords": 45,
+      "maxEmojis": 0,
+      "maxQuestions": 1,
+      "banAiFiller": true,
+      "banWeakPhrasing": true
+    },
+    "executive": {
+      "description": "Clear stakeholder updates and invoice follow-ups.",
+      "maxLines": 6,
+      "maxWords": 120,
+      "maxEmojis": 0,
+      "maxQuestions": 2,
+      "banAiFiller": true,
+      "banPressureLeaks": true
+    },
+    "builder": {
+      "description": "Imperative specs, code reviews, and task notes.",
+      "maxLines": 8,
+      "maxWords": 140,
+      "maxEmojis": 0,
+      "maxQuestions": 2,
+      "banAiFiller": true
+    }
+  },
+  "isolatedBrandTerms": ["Northwind Demo Brand", "acmesideproject"],
+  "hardRedlines": ["\\bguarantee\\s+100%\\s+returns\\b"]
+}
