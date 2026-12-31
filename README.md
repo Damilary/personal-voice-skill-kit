@@ -4,84 +4,138 @@ Version 0.1.1.
 
 A zero-dependency framework, blank skill template, and deterministic anti-AI draft linter for building a personal or founder communication skill from your own writing.
 
-No private voice data is included. Keep real message exports and calibration pairs in a private local directory. This repository provides the reusable structure, templates, and automated checks.
+No private voice data is included. You keep your real exports and calibration pairs private; this repo gives you the structure, templates, and automated checks to keep drafted messages sounding like a real person instead of generic assistant prose.
 
-## Why this exists
+## Why I built this
 
-Generic drafting tools can produce stiff greetings, excessive punctuation, padded boundaries, and repetitive assistant filler. This project turns writing preferences into concrete, testable guardrails instead of vague instructions such as "sound natural."
+Whenever I asked an AI tool to draft a short reply or a stakeholder note, it kept giving itself away. It opened casual messages with stiff email greetings, leaned on em-dashes and therapy jargon, padded clear boundaries with apologies, and dropped polite filler into terse technical instructions.
 
-The engine is separated from private voice data. It includes a blank template, configurable JSON modes, a timezone-aware clock, and a deterministic Python linter.
+I wanted a reusable structure that turned real writing habits into concrete, testable guardrails instead of vague adjectives like "sound natural." So I separated the engine from my private voice data completely: a clean template folder you can fill with your own calibration pairs, a configurable JSON mode table, a local clock check so greetings match the time of day, and a deterministic Python linter that fails bad drafts before you ever see them.
 
 ## Workflow
 
-1. Scaffold a new skill with voice-kit init.
-2. Add private calibration material to the generated files on your own machine.
-3. Check the local time with voice-kit clock.
-4. Draft in the selected mode.
-5. Run voice-kit lint and review the result manually.
+```mermaid
+flowchart LR
+    A["Your Private\nMessage Exports"] --> B["voice-kit init\nScaffold Skill Folder"]
+    B --> C["Fill Templates\n(modes, anti-patterns,\ncalibration pairs)"]
+    C --> D["voice-kit clock\nLocal Time & Greeting"]
+    D --> E["Draft Message\nin Target Mode"]
+    E --> F["voice-kit lint\nAnti-AI & Firewall Checks"]
+    F -->|"FAIL"| E
+    F -->|"PASS"| G["Ready to Review\n& Send Manually"]
+```
 
-## What is included
+## What is inside
 
-- template/: blank skill skeleton and reference templates, also bundled in built wheels.
-- src/voice_skill_kit/: installable standard-library-only Python package.
-- clock.py: fixed UTC offsets and IANA timezone clock helper.
-- config.py: JSON voice profile schema with configurable modes, line and word caps, emoji caps, banned phrases, isolated brand terms, and hard redlines.
-- linter.py: deterministic dash, cliché, assistant-filler, opener, brand, weak-phrasing, pressure-leak, emoji, question, and exclamation checks.
-- scaffold.py: creates a private skill folder from packaged templates and refuses non-empty targets unless --force is passed.
-- skill_audit.py: checks flat frontmatter, references, configuration, dash bans, and common PII patterns.
-- scripts/validate_draft.py: thin repository wrapper for the installed package. It is not a standalone copy-and-run script.
-- scripts/check_repo.py: repository privacy, attribution, packaging, and template-parity scanner.
-- scripts/verify_wheel.py: installs and tests a wheel in a temporary environment outside the checkout.
-- examples/fictional-founder-voice/: fictional config and sample drafts.
+- **`template/`**: Blank skill skeleton (`SKILL.md.template`, `agents/openai.yaml.template`, `references/modes.template.md`, `references/anti-patterns.template.md`, `references/calibration-pairs.template.md`). These templates are also bundled inside built wheels and checked for byte-for-byte parity.
+- **`src/voice_skill_kit/`**: Installable, standard-library-only Python package:
+  - `clock.py`: Fixed UTC-offset (`UTC`, `UTC+1`, `UTC-5`) and IANA timezone clock helper returning the live period and recommended greeting.
+  - `config.py`: JSON voice profile schema with configurable modes (`casual`, `boundary`, `executive`, `builder`), line/word/emoji/question caps, banned cliches, isolated brand terms, and hard redlines.
+  - `linter.py`: Deterministic draft validator catching em/en-dashes, AI cliches, assistant filler, stiff chat openers, brand leaks, weak/apologetic phrasing, financial-pressure leaks, compound emoji sequences, repeated emojis, question stacking, and exclamation spam. Also includes `split_casual_text` and `audit_plain_words`.
+  - `scaffold.py`: Creates a ready-to-customize private skill directory from packaged resources. Non-empty destinations are protected unless `--force` is provided.
+  - `skill_audit.py`: Validates flat YAML frontmatter, reference integrity, configuration, dash bans, symlinks, path containment, and common PII patterns.
+- **`scripts/validate_draft.py`**: Thin repository wrapper for the installed package. Install `personal-voice-skill-kit` first; this is not a standalone copy-and-run script.
+- **`scripts/check_repo.py`**: Repository privacy, attribution, packaging, and template-parity scanner.
+- **`scripts/verify_wheel.py`**: Installs and tests a wheel in a temporary environment outside the checkout.
+- **`examples/fictional-founder-voice/`**: Fictional profile config and pass/fail sample drafts demonstrating the rules.
 
 ## Quickstart
 
-Install the package from a checkout with:
+Install from a checkout:
 
-**python -m pip install .**
+```bash
+python -m pip install .
+```
 
-Then use the CLI:
+1. Check the live greeting clock for your timezone:
 
-- **voice-kit clock --tz UTC-5**
-- **voice-kit init --slug my-voice --name "Sample Founder" --output-dir ./private-skills**
-- **voice-kit lint --config ./private-skills/my-voice/voice-config.json --mode boundary --text "The draft to check."**
-- **voice-kit audit-skill --skill-dir ./private-skills/my-voice**
+```bash
+voice-kit clock --tz UTC-5
+```
 
-A non-empty target directory is protected. Pass **--force** to overwrite scaffold files intentionally. The command does not remove unrelated files from that directory.
+2. Scaffold a brand-new private skill directory:
 
-To run the repository wrapper at scripts/validate_draft.py, install personal-voice-skill-kit first. For an installed command, prefer voice-kit lint or python -m voice_skill_kit lint directly.
+```bash
+voice-kit init --slug my-voice --name "Sample Founder" --tz UTC-5 --output-dir ./private-skills
+```
+
+A non-empty target directory is protected. Pass `--force` when you intentionally want to overwrite the scaffold files:
+
+```bash
+voice-kit init --slug my-voice --name "Sample Founder" --tz UTC-5 --output-dir ./private-skills --force
+```
+
+The command does not remove unrelated files from the target directory.
+
+3. Lint sample drafts against the fictional example profile:
+
+```bash
+voice-kit lint \
+  --config examples/fictional-founder-voice/voice-config.json \
+  --mode boundary \
+  --file examples/fictional-founder-voice/sample-drafts/pass-boundary.txt
+
+voice-kit lint \
+  --config examples/fictional-founder-voice/voice-config.json \
+  --mode executive \
+  --channel chat \
+  --file examples/fictional-founder-voice/sample-drafts/fail-ai-slop.txt
+```
+
+4. Split a long message into short chat bubbles:
+
+```bash
+voice-kit split --max-words 16 --text "First update is ready for review, second note lands tomorrow, and the summary sheet is clean."
+```
+
+5. Audit a scaffolded skill folder for metadata, links, dashes, symlinks, configuration, and PII:
+
+```bash
+voice-kit audit-skill --skill-dir ./private-skills/my-voice
+```
+
+To run the repository wrapper at `scripts/validate_draft.py`, install `personal-voice-skill-kit` first. For an installed command, prefer `voice-kit lint` or `python -m voice_skill_kit lint` directly.
 
 ## Configuration behavior
 
-Top-level settings inherit the package defaults. A user-provided modes object replaces DEFAULT_CONFIG["modes"] wholesale. Individual mode objects are not deep-merged, so include every setting needed by each custom mode.
+Top-level settings inherit the package defaults. A user-provided `modes` object replaces `DEFAULT_CONFIG["modes"]` wholesale. Individual mode objects are not deep-merged, so include every setting needed by each custom mode.
 
-Regex rules and numeric caps are validated when the configuration is loaded. Invalid regex syntax, boolean values used as integer caps, and unknown defaultMode names fail closed with a ValueError.
+Regex rules and integer caps are validated when the configuration is loaded. Invalid regex syntax, boolean or negative values used as numeric caps, and unknown `defaultMode` names fail closed with a `ValueError`.
 
 ## Privacy boundary
 
-Keep personal message exports, names, phone numbers, email addresses, and real calibration pairs in a private directory that is never committed to a public repository. Review your generated skill before sharing it. Run python scripts/check_repo.py before opening a pull request.
+Keep your personal message exports, real names, phone numbers, email addresses, and calibration pairs inside a private local directory that is never committed to a public repo. Review generated skills before sharing them. Run `python scripts/check_repo.py` before pushing changes to this kit.
 
 ## Tests and hygiene checks
 
-Run source-mode tests with:
+Run the source-mode suite:
 
-**VOICE_KIT_TEST_SRC=1 python -m unittest discover -s tests -v**
+```bash
+VOICE_KIT_TEST_SRC=1 python -m unittest discover -s tests -v
+```
 
-Run repository checks with:
+Run repository hygiene and privacy checks:
 
-**python scripts/check_repo.py**
+```bash
+python scripts/check_repo.py
+```
 
-Build and verify a wheel outside the checkout with:
+Build a wheel:
 
-**python -m build --wheel --outdir dist**
+```bash
+python -m build --wheel --outdir dist
+```
 
-**python scripts/verify_wheel.py**
+Verify the wheel in an isolated environment outside the checkout:
 
-The wheel verification creates a fresh virtual environment, installs the wheel without runtime dependencies, checks pip metadata, runs a copied test and example fixture outside the checkout, and smoke-tests each CLI command.
+```bash
+python scripts/verify_wheel.py
+```
+
+The wheel verification creates a fresh virtual environment, installs the wheel without runtime dependencies, checks package metadata with `pip check`, copies `tests/` and `examples/` outside the checkout, runs the test suite, and smoke-tests each CLI command.
 
 ## Origin and attribution
 
-Created and maintained by Veloce Creative:
-https://github.com/veloce-creative
+Created and maintained by Abdulrahman Damilare Jimoh at [Veloce Creative](https://github.com/veloce-creative).
 
-Licensed under the MIT License. See LICENSE and NOTICE for attribution details.
+Licensed under the [MIT License](LICENSE). See [NOTICE](NOTICE) for attribution details.

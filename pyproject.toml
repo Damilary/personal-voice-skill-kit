@@ -10,9 +10,7 @@ readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.11"
-authors = [
-  { name = "Veloce Creative" },
-]
+authors = [{ name = "Abdulrahman Damilare Jimoh" }]
 keywords = ["agent-skills", "voice", "writing", "linter", "anti-ai", "cli"]
 classifiers = [
   "Development Status :: 4 - Beta",

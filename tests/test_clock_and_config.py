@@ -76,6 +76,21 @@ class TestClockAndConfig(unittest.TestCase):
                     {"modes": {"compact": {field: True}}, "defaultMode": "compact"}
                 )
 
+    def test_bool_and_negative_question_and_exclamation_caps_are_rejected(self) -> None:
+        for field in ("maxQuestions",):
+            for value in (True, -1):
+                with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                    validate_voice_config(
+                        {
+                            "modes": {"compact": {field: value}},
+                            "defaultMode": "compact",
+                        }
+                    )
+
+        for value in (True, -1):
+            with self.subTest(maxExclamationRatePerDraft=value), self.assertRaises(ValueError):
+                validate_voice_config({"maxExclamationRatePerDraft": value})
+
     def test_regex_lists_and_banned_cliches_are_validated(self) -> None:
         for field in (
             "aiFillerPatterns",

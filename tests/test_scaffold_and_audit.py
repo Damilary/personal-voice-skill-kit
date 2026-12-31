@@ -192,6 +192,77 @@ class TestScaffoldAndAudit(unittest.TestCase):
                 labels,
             )
 
+    def test_skill_audit_rejects_symlinks_and_outside_paths(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            outside = root / "outside"
+            outside.mkdir()
+            outside_skill = outside / "SKILL.md"
+            outside_skill.write_text(
+                "---\nname: outside\ndescription: external\nversion: \"1\"\nlicense: MIT\n---\n",
+                encoding="utf-8",
+            )
+            outside_config = outside / "voice-config.json"
+            outside_config.write_text('{"modes": {}}\n', encoding="utf-8")
+            outside_reference = outside / "external.md"
+            outside_reference.write_text("External reference.\n", encoding="utf-8")
+
+            try:
+                skill_link_dir = root / "skill-link"
+                skill_link_dir.mkdir()
+                (skill_link_dir / "SKILL.md").symlink_to(outside_skill)
+
+                config_link_dir = root / "config-link"
+                scaffold_voice_skill(
+                    root,
+                    skill_slug="config-link",
+                    display_name="Sample Founder",
+                )
+                config_path = config_link_dir / "voice-config.json"
+                config_path.unlink()
+                config_path.symlink_to(outside_config)
+
+                references_link_dir = root / "references-link"
+                scaffold_voice_skill(
+                    root,
+                    skill_slug="references-link",
+                    display_name="Sample Founder",
+                )
+                references_dir = references_link_dir / "references"
+                (references_dir / "external.md").symlink_to(outside_reference)
+                (references_dir / "external-directory").symlink_to(
+                    outside,
+                    target_is_directory=True,
+                )
+            except (OSError, NotImplementedError) as exc:
+                self.skipTest(f"Symlink creation is unavailable on this runner: {exc}")
+
+            skill_report = audit_skill_directory(skill_link_dir)
+            self.assertIn("SYMLINK_NOT_ALLOWED: SKILL.md", skill_report["errors"])
+            self.assertIn("PATH_OUTSIDE_SKILL: SKILL.md", skill_report["errors"])
+
+            config_report = audit_skill_directory(config_link_dir)
+            self.assertIn("SYMLINK_NOT_ALLOWED: voice-config.json", config_report["errors"])
+            self.assertIn("PATH_OUTSIDE_SKILL: voice-config.json", config_report["errors"])
+
+            references_report = audit_skill_directory(references_link_dir)
+            self.assertIn(
+                "SYMLINK_NOT_ALLOWED: references/external.md",
+                references_report["errors"],
+            )
+            self.assertIn(
+                "PATH_OUTSIDE_SKILL: references/external.md",
+                references_report["errors"],
+            )
+            self.assertIn(
+                "SYMLINK_NOT_ALLOWED: references/external-directory",
+                references_report["errors"],
+            )
+            self.assertIn(
+                "PATH_OUTSIDE_SKILL: references/external-directory",
+                references_report["errors"],
+            )
+
     def test_public_and_package_templates_are_byte_identical(self) -> None:
         public_template = ROOT / "template"
         package_template = ROOT / "src" / "voice_skill_kit" / "_template"

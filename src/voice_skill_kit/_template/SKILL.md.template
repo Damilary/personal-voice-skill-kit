@@ -11,9 +11,9 @@ license: "LicenseRef-Private-Personal-Use"
 Use this skill only when explicitly drafting messages, replies, or notes in {{DISPLAY_NAME}}'s personal voice.
 
 ## Prerequisites
-- Read voice-config.json to load active mode caps, banned phrases, and timezone ({{TIMEZONE}}).
+- Read `voice-config.json` to load active mode caps, banned phrases, and timezone (`{{TIMEZONE}}`).
 - Check the live local clock before writing any time-sensitive greeting:
-  voice-kit clock --tz {{TIMEZONE}}
+  `voice-kit clock --tz {{TIMEZONE}}`
 
 ## Procedure
 
@@ -22,13 +22,13 @@ Define who you are writing as, who the recipient is, and which voice boundaries 
 
 ### 2. Pre-Draft Context Gate
 Before writing a single word, verify:
-- Recipient relationship and channel (chat, dm, sms, email).
+- Recipient relationship and channel (`chat`, `dm`, `sms`, `email`).
 - Current local time and greeting period (morning, afternoon, evening).
-- Desired mode (casual, boundary, executive, builder).
+- Desired mode (`casual`, `boundary`, `executive`, `builder`).
 - Hard constraints (line cap, emoji cap, zero dashes).
 
 ### 3. Mode Selection Router
-Read references/modes.md to pick the matching mode and respect its word, line, and emoji limits.
+Read `references/modes.md` to pick the matching mode and respect its word, line, and emoji limits.
 
 ### 4. Lexical, Punctuation and Format Rules
 - Avoid em-dashes and en-dashes.
@@ -36,23 +36,26 @@ Read references/modes.md to pick the matching mode and respect its word, line, a
 - Remove filler openers and generic assistant phrasing.
 
 ### 5. Hard Anti-Pattern Blacklist
-Read references/anti-patterns.md. Any draft that triggers a blacklisted phrase fails immediately and must be rewritten.
+Read `references/anti-patterns.md`. Any draft that triggers a blacklisted phrase fails immediately and must be rewritten.
 
 ### 6. Output and Validation Loop
 Lint every candidate draft before presenting it:
+
+```bash
 voice-kit lint --config voice-config.json --mode <mode> --channel <channel> --text "<draft>"
+```
 
 ### 7. Multi-Brand Isolation Firewall
-Add separate brand or client identifiers to isolatedBrandTerms in voice-config.json so they never leak into personal drafts.
+Add separate brand or client identifiers to `isolatedBrandTerms` in `voice-config.json` so they never leak into personal drafts.
 
 ### 8. On-Demand References
-- references/modes.md: tone modes, line caps, and emoji rules.
-- references/anti-patterns.md: banned phrases, weak openers, and hard redlines.
-- references/calibration-pairs.md: before/after examples derived from your own real exports.
+- `references/modes.md`: tone modes, line caps, and emoji rules.
+- `references/anti-patterns.md`: banned phrases, weak openers, and hard redlines.
+- `references/calibration-pairs.md`: before/after examples derived from your own real exports.
 
 ## Utility Sub-Modes
-- Casual text splitter: voice-kit split --max-words 18 --text "<long paragraph>"
-- Plain-words audit: voice-kit lint --plain-words --text "<draft>"
+- Casual text splitter: `voice-kit split --max-words 18 --text "<long paragraph>"`
+- Plain-words audit: `voice-kit lint --plain-words --text "<draft>"`
 
 ## Verification
-Run voice-kit audit-skill --skill-dir . after editing any reference file.
+Run `voice-kit audit-skill --skill-dir .` after editing any reference file.

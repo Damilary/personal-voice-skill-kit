@@ -243,8 +243,19 @@ def check_repo(root: Path = ROOT, denylist_path: Path | None = None) -> list[str
         path = root / required_file
         if path.is_file():
             text = path.read_text(encoding="utf-8")
-            if "Veloce Creative" not in text or "https://github.com/veloce-creative" not in text:
-                errors.append(f"{required_file}: missing Veloce Creative attribution")
+            required_attribution = (
+                "Abdulrahman Damilare Jimoh",
+                "Veloce Creative",
+                "[https://github.com/veloce-creative](https://github.com/veloce-creative)",
+            )
+            missing_attribution = [
+                value for value in required_attribution if value not in text
+            ]
+            if missing_attribution:
+                errors.append(
+                    f"{required_file}: missing creator/organization attribution: "
+                    f"{missing_attribution}"
+                )
 
     _check_template_parity(root, errors)
     _check_packaging_metadata(root, errors)

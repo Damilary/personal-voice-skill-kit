@@ -126,13 +126,23 @@ def validate_voice_config(config: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("Every mode name must be a non-empty string.")
         if not isinstance(spec, dict):
             raise ValueError(f"Mode '{mode_name}' configuration must be an object.")
-        for key in ("maxLines", "maxWords", "maxEmojis"):
+        for key in ("maxLines", "maxWords", "maxEmojis", "maxQuestions"):
             if key in spec:
                 value = spec[key]
                 if isinstance(value, bool) or not isinstance(value, int) or value < 0:
                     raise ValueError(
                         f"Mode '{mode_name}' field '{key}' must be a non-negative integer."
                     )
+
+    max_exclamation_rate = merged.get("maxExclamationRatePerDraft")
+    if (
+        isinstance(max_exclamation_rate, bool)
+        or not isinstance(max_exclamation_rate, int)
+        or max_exclamation_rate < 0
+    ):
+        raise ValueError(
+            "'maxExclamationRatePerDraft' must be a non-negative integer."
+        )
 
     default_mode = merged.get("defaultMode")
     if not isinstance(default_mode, str) or default_mode.strip() not in modes:

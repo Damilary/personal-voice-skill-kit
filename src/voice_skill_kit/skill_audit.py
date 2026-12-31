@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -77,10 +78,51 @@ def _scan_privacy(content: str, path: Path, errors: list[str]) -> None:
             errors.append(f"PII_DETECTED ({label}): {path.as_posix()}")
 
 
+def _path_is_safe(
+    path: Path,
+    skill_root: Path,
+    display_path: str,
+    errors: list[str],
+    checked: dict[Path, bool],
+) -> bool:
+    """Reject symbolic links and paths resolving outside the selected skill root."""
+    cached = checked.get(path)
+    if cached is not None:
+        return cached
+
+    safe = True
+    if path.is_symlink():
+        errors.append(f"SYMLINK_NOT_ALLOWED: {display_path}")
+        safe = False
+
+    try:
+        resolved_path = path.resolve(strict=False)
+    except (OSError, RuntimeError) as exc:
+        errors.append(f"PATH_RESOLUTION_FAILED: {display_path}: {exc}")
+        checked[path] = False
+        return False
+
+    if not resolved_path.is_relative_to(skill_root):
+        errors.append(f"PATH_OUTSIDE_SKILL: {display_path}")
+        safe = False
+
+    checked[path] = safe
+    return safe
+
+
 def audit_skill_directory(skill_dir: Path) -> dict[str, Any]:
-    """Check metadata, reference integrity, dash bans, config validity, and PII."""
+    """Check metadata, reference integrity, dash bans, config validity, PII, and symlink safety."""
     errors: list[str] = []
+    skill_root = skill_dir.resolve()
+    checked_paths: dict[Path, bool] = {}
+
     skill_path = skill_dir / "SKILL.md"
+    if not _path_is_safe(skill_path, skill_root, "SKILL.md", errors, checked_paths):
+        return {
+            "valid": False,
+            "errors": errors,
+            "referencesChecked": 0,
+        }
     if not skill_path.is_file():
         return {
             "valid": False,
@@ -104,6 +146,19 @@ def audit_skill_directory(skill_dir: Path) -> dict[str, Any]:
     _scan_privacy(skill_text, skill_path, errors)
 
     references_dir = skill_dir / "references"
+    references_safe = True
+    if references_dir.exists() or references_dir.is_symlink():
+        references_safe = _path_is_safe(
+            references_dir,
+            skill_root,
+            "references",
+            errors,
+            checked_paths,
+        )
+        if references_safe and not references_dir.is_dir():
+            errors.append("REFERENCE_DIRECTORY_INVALID: references must be a directory.")
+            references_safe = False
+
     linked_references: set[str] = set()
     references_checked = 0
     unique_references = {
@@ -122,37 +177,81 @@ def audit_skill_directory(skill_dir: Path) -> dict[str, Any]:
         ):
             errors.append(f"REFERENCE_PATH_MISMATCH: references/{reference}")
             continue
+        if not references_safe:
+            continue
         target = references_dir / reference
+        if not _path_is_safe(
+            target,
+            skill_root,
+            f"references/{reference}",
+            errors,
+            checked_paths,
+        ):
+            continue
         if not target.is_file():
             errors.append(f"MISSING_REFERENCE: references/{reference}")
             continue
         references_checked += 1
 
-    reference_files = (
-        sorted(path for path in references_dir.rglob("*") if path.is_file())
-        if references_dir.is_dir()
-        else []
-    )
-    for reference_file in reference_files:
-        relative = reference_file.relative_to(references_dir).as_posix()
-        if relative != relative.lower() or len(PurePosixPath(relative).parts) != 1:
-            errors.append(f"REFERENCE_PATH_MISMATCH: references/{relative}")
-        if relative not in linked_references:
-            errors.append(f"ORPHAN_REFERENCE: references/{relative}")
+    if references_safe and references_dir.is_dir():
+        for current, directory_names, file_names in os.walk(
+            references_dir,
+            topdown=True,
+            followlinks=False,
+        ):
+            current_path = Path(current)
+            retained_directories: list[str] = []
+            for directory_name in directory_names:
+                candidate = current_path / directory_name
+                relative = candidate.relative_to(references_dir).as_posix()
+                if _path_is_safe(
+                    candidate,
+                    skill_root,
+                    f"references/{relative}",
+                    errors,
+                    checked_paths,
+                ) and candidate.is_dir():
+                    retained_directories.append(directory_name)
+            directory_names[:] = retained_directories
 
-        if reference_file.suffix.lower() == ".md":
-            content = reference_file.read_text(encoding="utf-8")
-            if "\u2014" in content:
-                errors.append(f"REFERENCE_EM_DASH: references/{relative}")
-            if "\u2013" in content:
-                errors.append(f"REFERENCE_EN_DASH: references/{relative}")
-            _scan_privacy(content, reference_file, errors)
+            for file_name in file_names:
+                reference_file = current_path / file_name
+                relative = reference_file.relative_to(references_dir).as_posix()
+                if not _path_is_safe(
+                    reference_file,
+                    skill_root,
+                    f"references/{relative}",
+                    errors,
+                    checked_paths,
+                ):
+                    continue
+                if not reference_file.is_file():
+                    continue
+                if relative != relative.lower() or len(PurePosixPath(relative).parts) != 1:
+                    errors.append(f"REFERENCE_PATH_MISMATCH: references/{relative}")
+                if relative not in linked_references:
+                    errors.append(f"ORPHAN_REFERENCE: references/{relative}")
+
+                if reference_file.suffix.lower() == ".md":
+                    content = reference_file.read_text(encoding="utf-8")
+                    if "\u2014" in content:
+                        errors.append(f"REFERENCE_EM_DASH: references/{relative}")
+                    if "\u2013" in content:
+                        errors.append(f"REFERENCE_EN_DASH: references/{relative}")
+                    _scan_privacy(content, reference_file, errors)
 
     config_path = skill_dir / "voice-config.json"
-    if config_path.exists():
-        if not config_path.is_file():
+    if config_path.exists() or config_path.is_symlink():
+        config_safe = _path_is_safe(
+            config_path,
+            skill_root,
+            "voice-config.json",
+            errors,
+            checked_paths,
+        )
+        if config_safe and not config_path.is_file():
             errors.append("VOICE_CONFIG_INVALID: voice-config.json must be a regular file.")
-        else:
+        elif config_safe:
             try:
                 load_voice_config(config_path)
                 _scan_privacy(config_path.read_text(encoding="utf-8"), config_path, errors)

@@ -15,4 +15,4 @@ Record the exact phrasing that instantly makes a draft sound unlike you.
 
 ## Personal Redlines (Private Only)
 - List topics, people, or phrasing rules that must never appear in a draft.
-- Add regex patterns to hardRedlines in voice-config.json to enforce them deterministically.
+- Add regex patterns to `hardRedlines` in `voice-config.json` to enforce them deterministically.
