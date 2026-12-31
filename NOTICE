@@ -1,5 +1,6 @@
 personal-voice-skill-kit
-Copyright (c) 2026 Abdulrahman Damilare Jimoh / Veloce Creative (https://github.com/veloce-creative)
+Copyright (c) 2026 Veloce Creative
+https://github.com/veloce-creative
 
 This repository provides a generic open-source framework, blank templates, and
 a zero-dependency linter for building private voice skills. No personal message

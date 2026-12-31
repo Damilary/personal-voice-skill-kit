@@ -7,6 +7,7 @@ import json
 import sys
 from pathlib import Path
 
+from ._version import __version__
 from .clock import get_local_clock
 from .config import load_voice_config
 from .linter import audit_plain_words, lint_draft, split_casual_text
@@ -27,6 +28,7 @@ def main(argv: list[str] | None = None) -> int:
         prog="voice-kit",
         description="Build, audit, and lint personal communication agent skills.",
     )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_clock = sub.add_parser("clock", help="Print local time and greeting for a configured timezone.")
@@ -55,70 +57,83 @@ def main(argv: list[str] | None = None) -> int:
     p_init.add_argument("--name", required=True, help="Human-readable display name for the voice skill.")
     p_init.add_argument("--tz", default="UTC", help="Default timezone offset or IANA name.")
     p_init.add_argument("--output-dir", type=Path, default=Path("."), help="Parent directory for the new skill.")
+    p_init.add_argument("--force", action="store_true", help="Allow overwriting scaffold files in a non-empty target.")
 
-    p_audit = sub.add_parser("audit-skill", help="Validate frontmatter, references, dashes, and basic PII.")
+    p_audit = sub.add_parser("audit-skill", help="Validate frontmatter, references, config, dashes, and PII.")
     p_audit.add_argument("--skill-dir", required=True, type=Path, help="Path to a voice skill directory.")
 
     args = parser.parse_args(argv)
 
-    if args.command == "clock":
-        info = get_local_clock(args.tz)
-        if args.json:
-            print(json.dumps(info, indent=2))
-        else:
-            print(f"{info['day']} {info['date']} {info['time_12h']} ({info['timezone']}) -> Greeting: {info['recommended_greeting']}")
-        return 0
+    try:
+        if args.command == "clock":
+            info = get_local_clock(args.tz)
+            if args.json:
+                print(json.dumps(info, indent=2))
+            else:
+                print(
+                    f"{info['day']} {info['date']} {info['time_12h']} "
+                    f"({info['timezone']}) -> Greeting: {info['recommended_greeting']}"
+                )
+            return 0
 
-    if args.command == "lint":
-        cfg = load_voice_config(args.config)
-        draft = _read_text_input(args.text, args.file)
-        result = lint_draft(
-            draft,
-            mode=args.mode,
-            channel=args.channel,
-            config=cfg,
-            allow_emdash=args.allow_emdash,
-            allow_brand_mention=args.allow_brand_mention,
-        )
-        if args.plain_words:
-            result["plainWordSuggestions"] = audit_plain_words(draft)
-        if args.json:
-            print(json.dumps(result, indent=2))
-        else:
-            m = result["metrics"]
-            print(f"[{result['status']}] mode={result['mode']} lines={m['lines']} words={m['words']} emojis={m['emojis']}")
-            for err in result["errors"]:
-                print(f"  ERROR [{err['rule']}]: {err['message']}")
-            for warn in result["warnings"]:
-                print(f"  WARN  [{warn['rule']}]: {warn['message']}")
-            for tip in result.get("plainWordSuggestions", []):
-                print(f"  TIP   [{tip['rule']}]: {tip['suggestion']}")
-        return 0 if result["status"] == "PASS" else 1
+        if args.command == "lint":
+            config = load_voice_config(args.config)
+            draft = _read_text_input(args.text, args.file)
+            result = lint_draft(
+                draft,
+                mode=args.mode,
+                channel=args.channel,
+                config=config,
+                allow_emdash=args.allow_emdash,
+                allow_brand_mention=args.allow_brand_mention,
+            )
+            if args.plain_words:
+                result["plainWordSuggestions"] = audit_plain_words(draft)
+            if args.json:
+                print(json.dumps(result, indent=2))
+            else:
+                metrics = result["metrics"]
+                print(
+                    f"[{result['status']}] mode={result['mode']} lines={metrics['lines']} "
+                    f"words={metrics['words']} emojis={metrics['emojis']}"
+                )
+                for error in result["errors"]:
+                    print(f"  ERROR [{error['rule']}]: {error['message']}")
+                for warning in result["warnings"]:
+                    print(f"  WARN  [{warning['rule']}]: {warning['message']}")
+                for tip in result.get("plainWordSuggestions", []):
+                    print(f"  TIP   [{tip['rule']}]: {tip['suggestion']}")
+            return 0 if result["status"] == "PASS" else 1
 
-    if args.command == "split":
-        raw = _read_text_input(args.text, args.file)
-        bubbles = split_casual_text(raw, max_words_per_bubble=args.max_words)
-        if args.json:
-            print(json.dumps(bubbles, indent=2))
-        else:
-            for bubble in bubbles:
-                print(bubble)
-        return 0
+        if args.command == "split":
+            raw = _read_text_input(args.text, args.file)
+            bubbles = split_casual_text(raw, max_words_per_bubble=args.max_words)
+            if args.json:
+                print(json.dumps(bubbles, indent=2))
+            else:
+                for bubble in bubbles:
+                    print(bubble)
+            return 0
 
-    if args.command == "init":
-        summary = scaffold_voice_skill(
-            args.output_dir,
-            skill_slug=args.slug,
-            display_name=args.name,
-            timezone_spec=args.tz,
-        )
-        print(json.dumps(summary, indent=2))
-        return 0
+        if args.command == "init":
+            summary = scaffold_voice_skill(
+                args.output_dir,
+                skill_slug=args.slug,
+                display_name=args.name,
+                timezone_spec=args.tz,
+                force=args.force,
+            )
+            print(json.dumps(summary, indent=2))
+            return 0
 
-    if args.command == "audit-skill":
-        report = audit_skill_directory(args.skill_dir)
-        print(json.dumps(report, indent=2))
-        return 0 if report["valid"] else 1
+        if args.command == "audit-skill":
+            report = audit_skill_directory(args.skill_dir)
+            print(json.dumps(report, indent=2))
+            return 0 if report["valid"] else 1
+
+    except (FileNotFoundError, json.JSONDecodeError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
 
     return 1
 

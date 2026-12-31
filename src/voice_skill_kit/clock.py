@@ -1,4 +1,4 @@
-"""Timezone-aware clock and greeting helper (zero external dependencies)."""
+"""Timezone-aware clock and greeting helper using the Python standard library."""
 
 from __future__ import annotations
 
@@ -10,19 +10,20 @@ OFFSET_RE = re.compile(r"^(?:UTC|GMT)([+-])(\d{1,2})(?::?(\d{2}))?$", re.I)
 
 
 def parse_timezone(tz_spec: str) -> tuple[dt.tzinfo, str]:
-    """Resolve a UTC offset string (e.g. 'UTC', 'UTC-5', 'UTC+1') or IANA name."""
+    """Resolve a UTC offset string or an IANA timezone name."""
     cleaned = tz_spec.strip()
     if not cleaned or cleaned.upper() in {"UTC", "GMT", "Z"}:
-        return dt.timezone.utc, "UTC"
+        return dt.UTC, "UTC"
 
     match = OFFSET_RE.match(cleaned)
     if match:
         sign = 1 if match.group(1) == "+" else -1
         hours = int(match.group(2))
         minutes = int(match.group(3) or "0")
-        if hours > 14 or minutes >= 60:
-            raise ValueError(f"Invalid UTC offset '{tz_spec}'.")
-        delta = dt.timedelta(hours=sign * hours, minutes=sign * minutes)
+        total_minutes = sign * (hours * 60 + minutes)
+        if minutes >= 60 or not -12 * 60 <= total_minutes <= 14 * 60:
+            raise ValueError(f"Invalid UTC offset '{tz_spec}'. Allowed range is UTC-12:00 to UTC+14:00.")
+        delta = dt.timedelta(minutes=total_minutes)
         label = f"UTC{'+' if sign > 0 else '-'}{hours}" + (f":{minutes:02d}" if minutes else "")
         return dt.timezone(delta, name=label), label
 
@@ -40,11 +41,11 @@ def get_local_clock(
     tz_spec: str = "UTC",
     now_utc: dt.datetime | None = None,
 ) -> dict[str, str]:
-    """Return local date, time, period, and appropriate greeting for a timezone."""
+    """Return local date, time, period, and a recommended greeting."""
     tz_info, label = parse_timezone(tz_spec)
-    base_utc = now_utc or dt.datetime.now(dt.timezone.utc)
+    base_utc = now_utc or dt.datetime.now(dt.UTC)
     if base_utc.tzinfo is None:
-        base_utc = base_utc.replace(tzinfo=dt.timezone.utc)
+        base_utc = base_utc.replace(tzinfo=dt.UTC)
     local = base_utc.astimezone(tz_info)
 
     hour = local.hour

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -62,7 +63,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
         {"id": "THERAPY_SPEAK", "pattern": r"\b(?:protecting\s+my\s+peace|holding\s+space\s+for\s+my\s+healing|resetting\s+my\s+energy)\b"},
     ],
     "aiFillerPatterns": [
-        r"\b(?:certainly|absolutely|happy\s+to\s+help|sure\s+thing|great\s+question|as\s+an\s+ai)\b",
+        r"(?<!\w)as\s+an\s+ai(?!\w)|(?<!\w)certainly!(?!\w)",
+        r"\b(?:happy\s+to\s+help|great\s+question)\b",
         r"\b(?:let\s+me\s+know\s+if\s+you(?:'d|\s+would)\s+like|hope\s+this\s+helps|feel\s+free\s+to\s+ask)\b",
     ],
     "stiffCasualOpeners": [
@@ -81,9 +83,33 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "hardRedlines": [],
 }
 
+REGEX_LIST_KEYS = (
+    "aiFillerPatterns",
+    "stiffCasualOpeners",
+    "weakPhrasingPatterns",
+    "pressureLeakPatterns",
+    "hardRedlines",
+)
+
+
+def _compile_pattern(pattern: str, *, field: str, index: int) -> None:
+    try:
+        re.compile(pattern)
+    except re.error as exc:
+        raise ValueError(f"Invalid regex in '{field}' at item {index}: {exc}") from exc
+
+
+def _validate_string_list(value: Any, *, field: str) -> None:
+    if not isinstance(value, list) or any(not isinstance(item, str) for item in value):
+        raise ValueError(f"'{field}' must be a list of strings.")
+
 
 def validate_voice_config(config: dict[str, Any]) -> dict[str, Any]:
-    """Validate and return a normalized copy of a voice profile config."""
+    """Validate and return a normalized copy of a voice profile config.
+
+    Top-level settings inherit defaults. A supplied modes object replaces the
+    complete default modes object; individual mode objects are not deep-merged.
+    """
     if not isinstance(config, dict):
         raise ValueError("Voice config must be a JSON object.")
 
@@ -100,16 +126,41 @@ def validate_voice_config(config: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(spec, dict):
             raise ValueError(f"Mode '{mode_name}' configuration must be an object.")
         for key in ("maxLines", "maxWords", "maxEmojis"):
-            if key in spec and (not isinstance(spec[key], int) or spec[key] < 0):
-                raise ValueError(f"Mode '{mode_name}' field '{key}' must be a non-negative integer.")
+            if key in spec:
+                value = spec[key]
+                if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                    raise ValueError(
+                        f"Mode '{mode_name}' field '{key}' must be a non-negative integer."
+                    )
 
-    default_mode = str(merged.get("defaultMode", "")).strip()
-    if default_mode not in modes:
-        merged["defaultMode"] = next(iter(modes.keys()))
+    default_mode = merged.get("defaultMode")
+    if not isinstance(default_mode, str) or default_mode.strip() not in modes:
+        raise ValueError(f"Unknown defaultMode '{default_mode}'. Choose one of: {sorted(modes)}.")
+    merged["defaultMode"] = default_mode.strip()
 
-    for entry in merged.get("bannedCliches", []):
-        if not isinstance(entry, dict) or "id" not in entry or "pattern" not in entry:
-            raise ValueError("Each bannedCliches item must include 'id' and 'pattern'.")
+    banned_cliches = merged.get("bannedCliches")
+    if not isinstance(banned_cliches, list):
+        raise ValueError("'bannedCliches' must be a list of objects with string id and pattern fields.")
+    for index, entry in enumerate(banned_cliches, start=1):
+        if (
+            not isinstance(entry, dict)
+            or not isinstance(entry.get("id"), str)
+            or not entry["id"].strip()
+            or not isinstance(entry.get("pattern"), str)
+        ):
+            raise ValueError(
+                f"'bannedCliches' item {index} must include a non-empty string id and a string pattern."
+            )
+        _compile_pattern(entry["pattern"], field="bannedCliches", index=index)
+
+    for key in REGEX_LIST_KEYS:
+        values = merged.get(key)
+        _validate_string_list(values, field=key)
+        for index, pattern in enumerate(values, start=1):
+            _compile_pattern(pattern, field=key, index=index)
+
+    for key in ("isolatedBrandTerms", "casualChannels"):
+        _validate_string_list(merged.get(key), field=key)
 
     return merged
 
