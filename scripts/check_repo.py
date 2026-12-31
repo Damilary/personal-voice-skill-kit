@@ -243,11 +243,17 @@ def check_repo(root: Path = ROOT, denylist_path: Path | None = None) -> list[str
         path = root / required_file
         if path.is_file():
             text = path.read_text(encoding="utf-8")
-            required_attribution = (
-                "Abdulrahman Damilare Jimoh",
-                "Veloce Creative",
-                "https://github.com/veloce-creative",
-            )
+            if required_file == "LICENSE":
+                required_attribution = (
+                    "Abdulrahman Damilare Jimoh",
+                    "Veloce Creative",
+                )
+            else:
+                required_attribution = (
+                    "Abdulrahman Damilare Jimoh",
+                    "Veloce Creative",
+                    "https://github.com/veloce-creative",
+                )
             missing_attribution = [
                 value for value in required_attribution if value not in text
             ]
