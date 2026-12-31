@@ -20,7 +20,7 @@ PII_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         re.compile(
             r"[A-Za-z0-9._%+-]+@(?:gmail\.com|yahoo\.com|outlook\.com|hotmail\.com|"
             r"icloud\.com|proton\.me|protonmail\.com)\b",
-            re.I,
+            re.IGNORECASE,
         ),
     ),
     (
@@ -30,14 +30,14 @@ PII_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|xox[abprs]-[A-Za-z0-9-]{10,})"
         ),
     ),
-    ("LOCAL_WINDOWS_HOME_PATH", re.compile(r"[A-Za-z]:\\Users\\[^\\\s]+(?:\\[^\s]*)?", re.I)),
-    ("LOCAL_POSIX_HOME_PATH", re.compile(r"(?:/Users/|/home/)[A-Za-z0-9._-]+(?:/[^\s:]*)?", re.I)),
+    ("LOCAL_WINDOWS_HOME_PATH", re.compile(r"[A-Za-z]:\\Users\\[^\\\s]+(?:\\[^\s]*)?", re.IGNORECASE)),
+    ("LOCAL_POSIX_HOME_PATH", re.compile(r"(?:/Users/|/home/)[A-Za-z0-9._-]+(?:/[^\s:]*)?", re.IGNORECASE)),
     (
         "SECRET_ASSIGNMENT",
         re.compile(
             r"(?:password|passwd|api[_-]?key|secret[_-]?key|bearer)\s*[:=]\s*"
             r"['\"]?[A-Za-z0-9_@$!%*?&.-]{8,}",
-            re.I,
+            re.IGNORECASE,
         ),
     ),
 )

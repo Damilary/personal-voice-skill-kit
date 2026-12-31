@@ -47,3 +47,7 @@ voice_skill_kit = [
   "_template/agents/*",
   "_template/references/*",
 ]
+
+# Config validation exposes ValueError consistently for invalid types and values.
+[tool.ruff.lint]
+ignore = ["TRY004"]
