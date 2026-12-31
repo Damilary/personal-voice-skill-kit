@@ -1,7 +1,7 @@
 ---
 name: {{SKILL_SLUG}}
-description: "Private communication voice skill for {{DISPLAY_NAME}}."
-version: "0.1.0"
+description: {{DISPLAY_DESCRIPTION_YAML}}
+version: "0.1.1"
 license: "LicenseRef-Private-Personal-Use"
 ---
 
@@ -23,7 +23,7 @@ Define who you are writing as, who the recipient is, and which voice boundaries 
 ### 2. Pre-Draft Context Gate
 Before writing a single word, verify:
 - Recipient relationship and channel (`chat`, `dm`, `sms`, `email`).
-- Current local time and greeting period (`morning`, `afternoon`, `evening`).
+- Current local time and greeting period (morning, afternoon, evening).
 - Desired mode (`casual`, `boundary`, `executive`, `builder`).
 - Hard constraints (line cap, emoji cap, zero dashes).
 
@@ -40,15 +40,18 @@ Read `references/anti-patterns.md`. Any draft that triggers a blacklisted phrase
 
 ### 6. Output and Validation Loop
 Lint every candidate draft before presenting it:
-`voice-kit lint --config voice-config.json --mode <mode> --channel <channel> --text "<draft>"`
+
+```bash
+voice-kit lint --config voice-config.json --mode <mode> --channel <channel> --text "<draft>"
+```
 
 ### 7. Multi-Brand Isolation Firewall
 Add separate brand or client identifiers to `isolatedBrandTerms` in `voice-config.json` so they never leak into personal drafts.
 
 ### 8. On-Demand References
-- `references/modes.md` - tone modes, line caps, and emoji rules.
-- `references/anti-patterns.md` - banned phrases, weak openers, and hard redlines.
-- `references/calibration-pairs.md` - before/after examples derived from your own real exports.
+- `references/modes.md`: tone modes, line caps, and emoji rules.
+- `references/anti-patterns.md`: banned phrases, weak openers, and hard redlines.
+- `references/calibration-pairs.md`: before/after examples derived from your own real exports.
 
 ## Utility Sub-Modes
 - Casual text splitter: `voice-kit split --max-words 18 --text "<long paragraph>"`

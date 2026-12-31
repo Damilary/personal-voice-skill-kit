@@ -1,0 +1,5 @@
+interface:
+  display_name: {{DISPLAY_NAME_YAML}}
+  short_description: "Private voice skill built with personal-voice-skill-kit"
+policy:
+  allow_implicit_invocation: false
