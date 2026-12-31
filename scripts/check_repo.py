@@ -246,7 +246,7 @@ def check_repo(root: Path = ROOT, denylist_path: Path | None = None) -> list[str
             required_attribution = (
                 "Abdulrahman Damilare Jimoh",
                 "Veloce Creative",
-                "[https://github.com/veloce-creative](https://github.com/veloce-creative)",
+                "https://github.com/veloce-creative",
             )
             missing_attribution = [
                 value for value in required_attribution if value not in text
