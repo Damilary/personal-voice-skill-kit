@@ -106,8 +106,11 @@ def audit_skill_directory(skill_dir: Path) -> dict[str, Any]:
     references_dir = skill_dir / "references"
     linked_references: set[str] = set()
     references_checked = 0
-    for raw_reference in REFERENCE_LINK_RE.findall(skill_text):
-        reference = raw_reference.rstrip(".,;:!?]")
+    unique_references = {
+        raw_reference.rstrip(".,;:!?]")
+        for raw_reference in REFERENCE_LINK_RE.findall(skill_text)
+    }
+    for reference in sorted(unique_references):
         linked_references.add(reference)
         reference_path = PurePosixPath(reference)
         if (

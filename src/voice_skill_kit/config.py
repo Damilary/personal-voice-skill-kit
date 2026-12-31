@@ -63,7 +63,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
         {"id": "THERAPY_SPEAK", "pattern": r"\b(?:protecting\s+my\s+peace|holding\s+space\s+for\s+my\s+healing|resetting\s+my\s+energy)\b"},
     ],
     "aiFillerPatterns": [
-        r"(?<!\w)as\s+an\s+ai(?!\w)|(?<!\w)certainly!(?!\w)",
+        r"(?<!\w)as\s+an\s+ai(?!\w)",
+        r"(?<!\w)certainly!(?!\w)",
         r"\b(?:happy\s+to\s+help|great\s+question)\b",
         r"\b(?:let\s+me\s+know\s+if\s+you(?:'d|\s+would)\s+like|hope\s+this\s+helps|feel\s+free\s+to\s+ask)\b",
     ],
