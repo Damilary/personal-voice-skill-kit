@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if os.environ.get("VOICE_KIT_TEST_SRC") == "1":
     sys.path.insert(0, str(ROOT / "src"))
 
-from voice_skill_kit import cli  # noqa: E402
+from voice_skill_kit import cli
 
 
 class TestCLIAndStandalone(unittest.TestCase):

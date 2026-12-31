@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if os.environ.get("VOICE_KIT_TEST_SRC") == "1":
     sys.path.insert(0, str(ROOT / "src"))
 
-from voice_skill_kit import (  # noqa: E402
+from voice_skill_kit import (
     DEFAULT_CONFIG,
     audit_plain_words,
     lint_draft,

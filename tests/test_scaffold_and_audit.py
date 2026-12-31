@@ -109,6 +109,7 @@ class TestScaffoldAndAudit(unittest.TestCase):
                 "Orphan reference with an en dash \u2013 and em dash \u2014.\n",
                 encoding="utf-8",
             )
+            (refs / "unlinked.txt").write_text("An unlinked non-Markdown reference.", encoding="utf-8")
             (refs / "Upper.md").write_text("Uppercase path sample.\n", encoding="utf-8")
             (refs / "nested").mkdir()
             (refs / "nested" / "deep.md").write_text("Nested path sample.\n", encoding="utf-8")
@@ -122,6 +123,7 @@ class TestScaffoldAndAudit(unittest.TestCase):
             report = audit_skill_directory(skill_dir)
             errors = "\n".join(report["errors"])
             self.assertIn("ORPHAN_REFERENCE: references/orphan.md", errors)
+            self.assertIn("ORPHAN_REFERENCE: references/unlinked.txt", errors)
             self.assertIn("REFERENCE_EN_DASH: references/orphan.md", errors)
             self.assertIn("REFERENCE_EM_DASH: references/orphan.md", errors)
             self.assertIn("SKILL_MD_EM_DASH", errors)
@@ -156,6 +158,7 @@ class TestScaffoldAndAudit(unittest.TestCase):
                 "mail" + "@" + "proton.me",
                 "mail" + "@" + "protonmail.com",
                 "sk-" + "A" * 25,
+                "sk-proj-" + "H" * 25,
                 "ghp_" + "B" * 25,
                 "github" + "_pat_" + "C" * 25,
                 "AKIA" + "D" * 16,

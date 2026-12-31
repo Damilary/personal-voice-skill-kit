@@ -8,8 +8,8 @@ from .scaffold import scaffold_voice_skill
 from .skill_audit import audit_skill_directory, parse_flat_frontmatter
 
 __all__ = [
-    "__version__",
     "DEFAULT_CONFIG",
+    "__version__",
     "audit_plain_words",
     "audit_skill_directory",
     "get_local_clock",

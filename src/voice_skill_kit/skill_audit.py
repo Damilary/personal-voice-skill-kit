@@ -147,11 +147,14 @@ def audit_skill_directory(skill_dir: Path) -> dict[str, Any]:
 
     config_path = skill_dir / "voice-config.json"
     if config_path.exists():
-        try:
-            load_voice_config(config_path)
-        except (OSError, ValueError, TypeError) as exc:
-            errors.append(f"VOICE_CONFIG_INVALID: {exc}")
-        _scan_privacy(config_path.read_text(encoding="utf-8"), config_path, errors)
+        if not config_path.is_file():
+            errors.append("VOICE_CONFIG_INVALID: voice-config.json must be a regular file.")
+        else:
+            try:
+                load_voice_config(config_path)
+                _scan_privacy(config_path.read_text(encoding="utf-8"), config_path, errors)
+            except (OSError, ValueError, TypeError) as exc:
+                errors.append(f"VOICE_CONFIG_INVALID: {exc}")
 
     return {
         "valid": len(errors) == 0,

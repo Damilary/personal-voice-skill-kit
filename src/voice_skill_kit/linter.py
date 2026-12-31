@@ -81,14 +81,14 @@ def lint_draft(
         })
 
     for item in cfg.get("bannedCliches", []):
-        if re.search(item["pattern"], raw, re.I):
+        if re.search(item["pattern"], raw, re.IGNORECASE):
             errors.append({
                 "rule": str(item["id"]),
                 "message": f"Matched banned phrase rule '{item['id']}'. Rewrite in plain human language.",
             })
 
     for index, pattern in enumerate(cfg.get("hardRedlines", []), start=1):
-        if re.search(pattern, raw, re.I):
+        if re.search(pattern, raw, re.IGNORECASE):
             errors.append({
                 "rule": f"HARD_REDLINE_{index}",
                 "message": "Matched a hard redline rule configured in this voice profile.",
@@ -96,7 +96,7 @@ def lint_draft(
 
     if channel_name in casual_channels:
         for pattern in cfg.get("stiffCasualOpeners", []):
-            if re.search(pattern, raw, re.I):
+            if re.search(pattern, raw, re.IGNORECASE):
                 errors.append({
                     "rule": "STIFF_CASUAL_OPENER",
                     "message": f"Overly formal opener detected for channel '{channel_name}'.",
@@ -104,7 +104,7 @@ def lint_draft(
 
     if not allow_brand_mention:
         for term in cfg.get("isolatedBrandTerms", []):
-            if re.search(rf"(?<!\w){re.escape(term)}(?!\w)", raw, re.I):
+            if re.search(rf"(?<!\w){re.escape(term)}(?!\w)", raw, re.IGNORECASE):
                 errors.append({
                     "rule": "BRAND_ISOLATION_FIREWALL",
                     "message": f"Blocked isolated brand term '{term}' inside this voice profile.",
@@ -126,7 +126,7 @@ def lint_draft(
 
     if mode_spec.get("banAiFiller"):
         for pattern in cfg.get("aiFillerPatterns", []):
-            if re.search(pattern, raw, re.I):
+            if re.search(pattern, raw, re.IGNORECASE):
                 errors.append({
                     "rule": "AI_FILLER_BANNED",
                     "message": f"Mode '{canonical_mode}' bans generic assistant filler phrasing.",
@@ -134,7 +134,7 @@ def lint_draft(
 
     if mode_spec.get("banWeakPhrasing"):
         for pattern in cfg.get("weakPhrasingPatterns", []):
-            if re.search(pattern, raw, re.I):
+            if re.search(pattern, raw, re.IGNORECASE):
                 errors.append({
                     "rule": "WEAK_PHRASING",
                     "message": f"Mode '{canonical_mode}' flags apologetic or guilt-tripping phrasing.",
@@ -142,7 +142,7 @@ def lint_draft(
 
     if mode_spec.get("banPressureLeaks"):
         for pattern in cfg.get("pressureLeakPatterns", []):
-            if re.search(pattern, raw, re.I):
+            if re.search(pattern, raw, re.IGNORECASE):
                 errors.append({
                     "rule": "PRESSURE_LEAK",
                     "message": f"Mode '{canonical_mode}' blocks disclosing personal financial pressure or floor rates.",
@@ -230,7 +230,7 @@ def audit_plain_words(text: str) -> list[dict[str, str]]:
     """Suggest simpler everyday replacements for stiff corporate vocabulary."""
     findings: list[dict[str, str]] = []
     for rule_id, pattern, replacement in PLAIN_WORD_REPLACEMENTS:
-        match = re.search(pattern, text, re.I)
+        match = re.search(pattern, text, re.IGNORECASE)
         if match:
             findings.append({
                 "rule": rule_id,

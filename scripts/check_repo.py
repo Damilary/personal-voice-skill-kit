@@ -35,7 +35,7 @@ GENERIC_PII_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         re.compile(
             r"[A-Za-z0-9._%+-]+@(?:gmail\.com|yahoo\.com|outlook\.com|hotmail\.com|"
             r"icloud\.com|proton\.me|protonmail\.com)\b",
-            re.I,
+            re.IGNORECASE,
         ),
     ),
     (
@@ -45,8 +45,8 @@ GENERIC_PII_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|xox[abprs]-[A-Za-z0-9-]{10,})"
         ),
     ),
-    ("LOCAL_WINDOWS_HOME_PATH", re.compile(r"[A-Za-z]:\\Users\\[^\\\s]+(?:\\[^\s]*)?", re.I)),
-    ("LOCAL_POSIX_HOME_PATH", re.compile(r"(?:/Users/|/home/)[A-Za-z0-9._-]+(?:/[^\s:]*)?", re.I)),
+    ("LOCAL_WINDOWS_HOME_PATH", re.compile(r"[A-Za-z]:\\Users\\[^\\\s]+(?:\\[^\s]*)?", re.IGNORECASE)),
+    ("LOCAL_POSIX_HOME_PATH", re.compile(r"(?:/Users/|/home/)[A-Za-z0-9._-]+(?:/[^\s:]*)?", re.IGNORECASE)),
     ("PRIVATE_KEY_HEADER", re.compile(r"BEGIN\s+(?:RSA|OPENSSH|EC|PGP)\s+PRIVATE\s+KEY")),
 )
 
@@ -96,7 +96,7 @@ def _load_denylist(denylist_path: Path | None) -> list[re.Pattern[str]]:
     for line in denylist_path.read_text(encoding="utf-8").splitlines():
         term = line.strip()
         if term and not term.startswith("#"):
-            patterns.append(re.compile(term, re.I))
+            patterns.append(re.compile(term, re.IGNORECASE))
     return patterns
 
 
@@ -177,7 +177,7 @@ def _check_packaging_metadata(root: Path, errors: list[str]) -> None:
     version_match = re.search(
         r'^__version__\s*=\s*["\']([^"\']+)["\']',
         version_file.read_text(encoding="utf-8"),
-        re.M,
+        re.MULTILINE,
     )
     if not version_match:
         errors.append("version parity: _version.py does not define __version__")
